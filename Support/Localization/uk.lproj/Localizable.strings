@@ -68,6 +68,7 @@
 "⚠️ Turn off the system “document input source” option…" = "⚠️ Вимкніть системну «пам'ять розкладки документа»…";
 "Keyboard → Input Sources → Edit… → “Automatically switch to a document’s input source”. Switchy remembers window layouts itself." = "Клавіатура → Джерела введення → Змінити… → «Автоматично перемикатися на джерело введення документа». Switchy запам'ятовує розкладку вікон сам.";
 "Pause" = "Пауза";
+"Field Diagnostics (in 3 s)…" = "Діагностика поля (через 3 с)…";
 "Settings…" = "Параметри…";
 "Quit" = "Вийти";
 "Switchy: permissions required" = "Switchy: потрібні дозволи";

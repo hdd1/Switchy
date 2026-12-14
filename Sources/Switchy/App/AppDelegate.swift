@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settingsWindow = SettingsWindowController()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        FieldInspector.limitMessagingTimeout()
         statusBar = StatusBarController()
         statusBar?.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
 

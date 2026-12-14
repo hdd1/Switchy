@@ -60,7 +60,7 @@ final class FocusTracker {
     }
 
     fileprivate func updateFocus(pid: pid_t) {
-        let key = Self.focusedWindowKey(pid: pid)
+        let key = Log.timed("AX: focused window") { Self.focusedWindowKey(pid: pid) }
         guard key != currentKey else { return }
         currentKey = key
         onFocusChange?(key)

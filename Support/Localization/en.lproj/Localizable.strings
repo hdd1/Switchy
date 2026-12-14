@@ -68,6 +68,7 @@
 "⚠️ Turn off the system “document input source” option…" = "⚠️ Turn off the system “document input source” option…";
 "Keyboard → Input Sources → Edit… → “Automatically switch to a document’s input source”. Switchy remembers window layouts itself." = "Keyboard → Input Sources → Edit… → “Automatically switch to a document’s input source”. Switchy remembers window layouts itself.";
 "Pause" = "Pause";
+"Field Diagnostics (in 3 s)…" = "Field Diagnostics (in 3 s)…";
 "Settings…" = "Settings…";
 "Quit" = "Quit";
 "Switchy: permissions required" = "Switchy: permissions required";

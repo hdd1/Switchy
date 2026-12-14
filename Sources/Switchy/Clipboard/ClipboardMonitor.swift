@@ -37,7 +37,7 @@ final class ClipboardMonitor {
 
         let types = Set(pasteboard.types ?? [])
         guard types.isDisjoint(with: Self.skippedTypes),
-              let text = pasteboard.string(forType: .string) else { return }
+              let text = Log.timed("pasteboard read", { pasteboard.string(forType: .string) }) else { return }
         onText?(text, NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
     }
 }

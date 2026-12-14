@@ -96,6 +96,13 @@ public struct HotkeyEngine: Sendable {
         return .pass
     }
 
+    /// Полный сброс (например, когда система отключала перехватчик и часть событий потеряна:
+    /// иначе пропущенное отпускание оставит клавишу «поглощаемой»).
+    public mutating func resetState() {
+        resetTaps()
+        swallowedKeyCodes.removeAll()
+    }
+
     private mutating func resetTaps() {
         pendingTap = nil
         lastTap = nil

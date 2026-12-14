@@ -9,6 +9,8 @@ final class EventTap {
 
     /// Обработчик: вернуть `true`, чтобы поглотить событие.
     var handler: ((CGEventType, CGEvent) -> Bool)?
+    /// Система отключала перехватчик (не успели ответить) — часть нажатий могла пройти мимо нас.
+    var onDisabled: (() -> Void)?
 
     private var machPort: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
@@ -30,7 +32,7 @@ final class EventTap {
             callback: eventTapCallback,
             userInfo: Unmanaged.passUnretained(self).toOpaque()
         ) else {
-            NSLog("Switchy: не удалось создать перехватчик событий (нет прав?)")
+            Log.notice("failed to create event tap (no permissions?)")
             return false
         }
 
@@ -39,7 +41,7 @@ final class EventTap {
         CGEvent.tapEnable(tap: port, enable: true)
         machPort = port
         runLoopSource = source
-        NSLog("Switchy: перехватчик событий запущен")
+        Log.notice("event tap started")
         return true
     }
 
@@ -61,7 +63,10 @@ final class EventTap {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             // Система отключает медленный перехватчик — включаем обратно.
             if let port = machPort { CGEvent.tapEnable(tap: port, enable: true) }
-            NSLog("Switchy: перехватчик был отключён системой (\(type.rawValue)), включён снова")
+            Log.notice(type == .tapDisabledByTimeout
+                       ? "event tap disabled by timeout, re-enabled"
+                       : "event tap disabled by user input, re-enabled")
+            onDisabled?()
             return false
         default:
             break

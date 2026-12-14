@@ -64,7 +64,7 @@ final class ClipboardStore: ObservableObject {
             try data.write(to: fileURL, options: .atomic)
             try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
         } catch {
-            NSLog("Switchy: не удалось сохранить историю буфера: \(error.localizedDescription)")
+            Log.notice("clipboard history save failed: \(error.localizedDescription)")
         }
     }
 }

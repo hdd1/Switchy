@@ -57,7 +57,7 @@ final class TypingController {
     // MARK: - События ввода
 
     /// Нажатие клавиши, прошедшее мимо хоткеев (дошедшее до приложения).
-    func keyDown(keyCode: UInt16, modifiers: Modifiers, capsLock: Bool) {
+    func keyDown(keyCode: UInt16, modifiers: Modifiers, capsLock: Bool, at time: TimeInterval) {
         if SettingsStore.shared.frontmostAppExcludedFromConversion {
             reset()
             return
@@ -70,7 +70,7 @@ final class TypingController {
         }
         buffer.handleKeyDown(
             keyCode: keyCode, modifiers: modifiers, capsLock: capsLock,
-            at: ProcessInfo.processInfo.systemUptime, idleReset: settings.idleResetSeconds
+            at: time, idleReset: settings.idleResetSeconds
         )
     }
 
@@ -105,7 +105,8 @@ final class TypingController {
         }
 
         let tokens = strokes.map(TextToken.key)
-        guard let start = firstStep(tokens: tokens, original: original),
+        Log.notice("convert typed: \(strokes.count) keystrokes")
+        guard let start = Log.timed("first conversion step", { firstStep(tokens: tokens, original: original) }),
               let oldText = render(tokens, in: original) else { return }
         session = start.session
         replace(oldText: oldText, with: start.session.currentText, switchTo: start.layout)
@@ -234,12 +235,33 @@ final class TypingController {
     private func replace(oldText: String, with newText: String, switchTo layoutID: String) {
         enqueueAfterModifiersReleased { [weak self] in
             if oldText != newText {
-                EventPoster.backspace(count: oldText.count)
-                await Self.insert(newText)
+                // Выделенная подсказка автодополнения после курсора (Spotlight, адресная строка) съест
+                // первый Backspace — тогда стираем на один больше.
+                Log.notice("field: \(Log.timed("AX: describe field") { FieldInspector.describeFocusedField() })")
+
+                // Поле поиска (Spotlight и т. п.): подсказка автодополнения после курсора съедает Backspace,
+                // а Spotlight о ней не сообщает. Если текст поля читается и кончается набранным фрагментом —
+                // выделяем всё поле и печатаем его заново, уже с переводом.
+                if let value = Log.timed("AX: search field value", { FieldInspector.searchFieldValue() }),
+                   value.hasSuffix(oldText), value.count <= 300, !value.contains(where: \.isNewline) {
+                    let replacement = String(value.dropLast(oldText.count)) + newText
+                    EventPoster.postKey(Self.keyA, flags: .maskCommand)
+                    EventPoster.type(replacement)
+                    Log.notice("search field: select all and retype")
+                } else {
+                    let extraBackspace = Log.timed("AX: inline completion check") {
+                        FieldInspector.hasInlineCompletion(after: oldText)
+                    }
+                    if extraBackspace { Log.notice("inline completion after cursor — one extra Backspace") }
+                    EventPoster.backspace(count: oldText.count + (extraBackspace ? 1 : 0))
+                    await Self.insert(newText)
+                }
             }
             self?.switchLayout(to: layoutID)
         }
     }
+
+    private static let keyA: CGKeyCode = 0
 
     /// Короткий однострочный текст — печатаем; многострочный или длинный — вставляем через буфер обмена.
     private static func insert(_ text: String) async {
@@ -255,7 +277,7 @@ final class TypingController {
         ownLayout = id
         if !InputSources.select(id: id) {
             ownLayout = nil
-            NSLog("Switchy: раскладка \(id) не найдена среди включённых")
+            Log.notice("layout not found among enabled ones")
             NSSound.beep()
         }
     }

@@ -15,7 +15,7 @@ enum LaunchAtLogin {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            NSLog("Switchy: не удалось изменить автозапуск: \(error.localizedDescription)")
+            Log.notice("launch at login change failed: \(error.localizedDescription)")
         }
     }
 }

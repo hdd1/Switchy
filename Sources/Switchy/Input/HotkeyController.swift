@@ -15,6 +15,12 @@ final class HotkeyController {
         tap.handler = { [weak self] type, event in
             self?.handle(type: type, event: event) ?? false
         }
+        tap.onDisabled = { [weak self] in
+            // Часть нажатий могла пройти мимо: набранное неполное — лучше не переводить ничего,
+            // чем перевести огрызок.
+            self?.engine.resetState()
+            self?.typing.reset()
+        }
         store.observe { [weak self] settings in
             self?.engine.bindings = settings.hotkeyBindings(includeClipboard: true)
         }
@@ -28,13 +34,16 @@ final class HotkeyController {
         if store.isRecordingHotkey || store.isPaused { return false }
 
         guard let keyEvent = KeyEvent(cgType: type, event: event) else { return false }
-        let result = engine.process(keyEvent, at: ProcessInfo.processInfo.systemUptime)
+        // Время самого события, а не момента обработки: под нагрузкой обработка запаздывает,
+        // и настоящий тап выглядел бы долгим удержанием.
+        let time = NSEvent(cgEvent: event)?.timestamp ?? ProcessInfo.processInfo.systemUptime
+        let result = engine.process(keyEvent, at: time)
 
         if !result.swallow {
             switch keyEvent {
             case let .keyDown(keyCode, modifiers, _):
                 typing.keyDown(keyCode: keyCode, modifiers: modifiers,
-                               capsLock: event.flags.contains(.maskAlphaShift))
+                               capsLock: event.flags.contains(.maskAlphaShift), at: time)
             case .mouseDown:
                 typing.reset()
             default:
@@ -43,7 +52,8 @@ final class HotkeyController {
         }
 
         if let action = result.action {
-            perform(action)
+            // Само действие — после возврата из обработчика: обработчик должен отвечать мгновенно.
+            Task { @MainActor [weak self] in self?.perform(action) }
         }
         return result.swallow
     }

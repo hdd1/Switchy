@@ -100,6 +100,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        let diagnostics = NSMenuItem(title: String(localized: "Field Diagnostics (in 3 s)…"),
+                                     action: #selector(fieldDiagnostics), keyEquivalent: "")
+        diagnostics.target = self
+        menu.addItem(diagnostics)
         let pause = NSMenuItem(title: String(localized: "Pause"), action: #selector(togglePause), keyEquivalent: "")
         pause.target = self
         pause.state = SettingsStore.shared.isPaused ? .on : .off
@@ -130,6 +134,27 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     @objc private func quit() { NSApp.terminate(nil) }
     @objc private func openSettings() { onOpenSettings?() }
     @objc private func togglePause() { SettingsStore.shared.isPaused.toggle() }
+
+    /// Через 3 с (успеть перейти в нужное поле) записывает, что AX знает о фокусном поле,
+    /// в ~/Library/Logs/Switchy/field-diagnostics.txt и показывает файл.
+    @objc private func fieldDiagnostics() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            let report = FieldInspector.diagnostics()
+            let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Switchy")
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let file = dir.appendingPathComponent("field-diagnostics.txt")
+            let entry = "=== \(Date())\n\(report)\n\n"
+            if let handle = try? FileHandle(forWritingTo: file) {
+                handle.seekToEndOfFile()
+                handle.write(Data(entry.utf8))
+                try? handle.close()
+            } else {
+                try? Data(entry.utf8).write(to: file)
+            }
+            NSSound(named: "Glass")?.play()
+        }
+    }
     @objc private func openKeyboardSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
             NSWorkspace.shared.open(url)
